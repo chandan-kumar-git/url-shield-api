@@ -1,29 +1,32 @@
 {
-  "name": "url-shield-backend",
-  "version": "1.0.0",
-  "description": "Backend API for URL Shield phishing detection app",
-  "main": "src/index.js",
+  "name": "url-shield",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
   "scripts": {
-    "start": "node src/index.js",
-    "dev": "nodemon src/index.js",
-    "test": "jest"
+    "dev": "vite --port 9005 --strictPort",
+    "build": "tsc --noEmit && vite build",
+    "test": "vitest run",
+    "measure": "tsx tools/measure.ts"
   },
   "dependencies": {
-    "cors": "^2.8.5",
-    "dotenv": "^16.4.5",
-    "express": "^4.19.2",
-    "express-rate-limit": "^7.3.1",
-    "helmet": "^7.1.0",
-    "mongoose": "^8.4.3",
-    "morgan": "^1.10.0",
-    "node-fetch": "^2.7.0",
-    "punycode": "^2.3.1",
-    "url": "^0.11.3"
+    "@fontsource-variable/schibsted-grotesk": "^5.2.0",
+    "@vercel/functions": "^3.9.0",
+    "ipaddr.js": "^2.2.0",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "three": "^0.170.0",
+    "tldts": "^7.0.0"
   },
   "devDependencies": {
-    "nodemon": "^3.1.4"
-  },
-  "engines": {
-    "node": ">=18.0.0"
+    "@types/node": "^24",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "@types/three": "^0.170.0",
+    "@vitejs/plugin-react": "latest",
+    "tsx": "^4",
+    "typescript": "^5",
+    "vite": "latest",
+    "vitest": "latest"
   }
 }

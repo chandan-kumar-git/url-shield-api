@@ -1,82 +1,70 @@
 <div align="center">
 
-<img src="docs/brand/wordmark.webp" alt="URL Shield API" width="100%">
+<img src="docs/brand/wordmark.webp" alt="URL Shield" width="100%">
 
-**The backend for a phishing-link checker: send it a URL, get back a risk score, a verdict and the reasons.**
+**Paste a link to see where it really goes, what is wrong with it and how old the site is, before you open it.**
 
-<img src="docs/screenshots/analyzer-output.webp" alt="Analyzer output for four sample URLs, from safe to high risk" width="100%">
+[**url-shield-api.vercel.app**](https://url-shield-api.vercel.app)
 
-<sub>Real output of <code>analyzeUrl()</code> for four sample URLs.</sub>
+<img src="docs/screenshots/keys.webp" alt="A rusted key cut for paypa1-login next to the genuine paypal key, with the wrong letters marked" width="100%">
 
 </div>
 
-## How a URL is scored
+## What it does
 
-`src/services/urlAnalyzer.js` normalises the URL and adds points for each warning sign. The score is capped at 100:
+Every link becomes a **3D key** with one tooth for each letter of the site's name. If the name copies a known brand, the brand's genuine key slides in beside it and the wrong letters are marked. Rust on the metal is the warning score.
 
-| Signal | Points |
-|---|---|
-| IP address instead of a domain name | +35 |
-| Looks like a known brand (impersonation) | +30 |
-| URL shortener hides the destination | +25 |
-| Suspicious top-level domain | +20 |
-| Bait words in the path (login, verify, update, …) | +15 |
-| Unusual port number | +15 |
-| Too many subdomains | +10 |
-| Plain HTTP, no SSL | +10 |
-| Unusually long path | +10 |
-| Several hyphens in the domain (lookalike trick) | +10 |
+- **Shows the part that matters.** The name that decides where you go is picked out from everything around it.
+- **Explains each warning** with its points: misspelled brands, letters from other alphabets, text before an `@`, free hosting pages, short links, odd ports, program downloads and more.
+- **Looks up the site's age** with the domain registry (RDAP).
+- **Follows redirects** on request, from the server, using headers only.
+- **Reads whole messages** and lists every link in them.
 
-Verdict: under 20 is `safe`, under 50 `low_risk`, under 75 `medium_risk`, and 75 or more `high_risk`. Results are cached in memory for an hour.
+<img src="docs/screenshots/hidden.webp" alt="A link that hides its real destination behind an @ sign" width="100%">
 
-## Endpoints
+## How often is it right?
 
-All routes are under `/v1`, rate-limited to 100 requests per 15 minutes per IP, and need an `x-api-key` header that matches `API_KEY`. Keys are compared in constant time.
+Measured on 26 December 2026. The rules were adjusted on half of each list and these figures come from the other half.
 
-| Method | Path | What it does |
+| It says | 156 phishing links (OpenPhish) | 237 ordinary links (Hacker News) |
 |---|---|---|
-| POST | `/v1/scan` | Scan a URL |
-| GET | `/v1/scan/history` | Past scans |
-| GET | `/v1/scan/:scanId` | One scan by id |
-| GET | `/v1/reputation` | Domain reputation list |
-| PUT | `/v1/reputation/:domain` | Mark a domain as trusted or blocked |
-| POST | `/v1/feedback` | Report a wrong verdict |
-| GET | `/v1/feedback/stats` | Feedback statistics |
-| GET | `/v1/config` | Client configuration |
-| PUT | `/v1/config/preferences/:deviceId` | Save a device's preferences |
-| GET | `/health` | Health check |
+| Do not open | 26% | 0% |
+| Be careful | 58% | 12% |
+| No warning signs | 15% | 88% |
 
-## Run locally
+So it misses about one phishing link in seven. Hacked but long-standing sites are the hardest to spot. "No warning signs" does not mean safe. Run `npm run measure -- <folder>` to repeat this with your own lists.
 
-Requires Node 18+ and, for history and reputation, MongoDB.
+## Privacy and safety
+
+- Links are read in the browser. Only the site's name is sent for the age lookup. The full link is sent only when you press **Follow the link**, and it is not stored.
+- When following, the server refuses private, local and reserved addresses, connects only to the address it checked, and stops after eight steps.
+
+## API
+
+```bash
+curl -X POST https://url-shield-api.vercel.app/v1/scan \
+  -H "content-type: application/json" \
+  -d '{"url": "https://paypa1-login.example/verify", "follow": false}'
+```
+
+Returns `domain`, `riskScore`, `verdict` (`none`, `caution` or `danger`), `reasons`, `imitates`, `age`, `redirectChain` and `destination`. `GET /v1/scan?url=…` works too. The limit is 40 checks a minute per address, counted by each running server.
+
+## Run it
 
 ```bash
 npm install
-# set the variables below in a .env file
-npm run dev              # nodemon, or: npm start
+npm run dev      # http://localhost:9005, page and API together
+npm test
 ```
 
-| Variable | Purpose |
-|---|---|
-| `MONGODB_URI` | MongoDB connection (default `mongodb://localhost:27017/urlshield`) |
-| `API_KEY` | **required**: the key clients send in `x-api-key`. With no key set, authenticated routes return 503 |
-| `NODE_ENV` | `development` allows requests without a key |
-
-Deploys to Railway with `railway.toml` (Nixpacks build, `/health` health check).
-
-## Project layout
+## Layout
 
 ```
-src/
-  index.js            Express app: helmet, CORS, rate limit, routes
-  routes/             scan, reputation, feedback, config
-  controllers/        request handlers
-  services/           urlAnalyzer.js (scoring), URL expansion
-  models/             Mongoose: ScanEvent, DomainProfile, Feedback, UserPreference
-  middleware/         API-key auth, error handler
-  utils/urlUtils.js   normalisation, shortener / TLD / brand / bait-word checks
+src/engine/   the rules, brand list, age lookup and redirect follower
+src/ui/       the 3D key (three.js)
+api/v1/       the API
+tools/        accuracy measurement
+v1/           the first version: Express and MongoDB, with history, reputation and feedback
 ```
 
-## Tech stack
-
-Node.js, Express, Mongoose (MongoDB), helmet, express-rate-limit, morgan.
+The new version keeps no database, so shared history, domain reputation and feedback stayed in `v1/`. Popular sites come from the [Tranco list](https://tranco-list.eu).
